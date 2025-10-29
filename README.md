@@ -1,16 +1,53 @@
-# pomo_de_oro
+# Pomo de Oro
 
-A new Flutter project.
+Pomo de Oro - это приложение для тайм-менеджмента, реализующее технику Pomodoro. Приложение помогает пользователям эффективно управлять своим временем, разбивая работу на интервалы по 25 минут, чередующиеся с короткими перерывами.
 
-## Getting Started
+## Основные возможности
 
-This project is a starting point for a Flutter application.
+- **Управление задачами**: Создание, редактирование и удаление задач
+- **Планирование Pomodoro**: Выбор задач для текущего дня и установка количества Pomodoro для каждой задачи
+- **Таймер Pomodoro**: Работа в течение 25 минут, чередующаяся с 5-минутными перерывами (и 15-минутными после 4-х Pomodoro)
+- **Фоновый таймер**: Таймер продолжает работать даже при закрытом приложении
+- **Уведомления**: Звуковые сигналы в конце Pomodoro и перерывов
+- **Отслеживание прогресса**: Отметка выполненных задач и Pomodoro
 
-A few resources to get you started if this is your first Flutter project:
+## Архитектура приложения
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Приложение состоит из следующих основных экранов:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. **Экран задач** - основной экран для управления списком задач
+2. **Экран планирования Pomodoro** - выбор задач для сегодняшнего дня и установка количества Pomodoro
+3. **Экран таймера Pomodoro** - запуск и отслеживание таймера Pomodoro
+
+## Технические особенности
+
+- **Хранение данных**: Используется `shared_preferences` для локального хранения задач
+- **Фоновый таймер**: Реализован с помощью плагина `android_alarm_manager_plus`
+- **Аудио уведомления**: Используется плагин `audioplayers` для воспроизведения звуков
+- **Состояние приложения**: Управление состоянием с помощью `StatefulWidget`
+
+## Зависимости
+
+- `flutter`: SDK ^3.9.2
+- `shared_preferences`: ^2.5.3
+- `android_alarm_manager_plus`: ^5.0.0
+- `audioplayers`: ^6.5.1
+- `flutter_launcher_icons`: ^0.14.4
+- `flutter_native_splash`: ^2.4.7
+
+## Установка и запуск
+
+1. Клонируйте репозиторий
+2. Выполните `flutter pub get` для установки зависимостей
+3. Запустите приложение с помощью `flutter run`
+
+## Фоновые задачи
+
+Приложение использует плагин `android_alarm_manager_plus` для выполнения фоновых задач. В файле `main.dart` определена функция `backgroundTimerCallback()`, которая служит точкой входа для фоновых изолятов. Однако вся реальная логика фонового таймера реализована в сервисе `TimerService`.
+
+## Техника Pomodoro
+
+Техника Pomodoro предполагает:
+- 25 минут работы (Pomodoro)
+- 5 минут короткого перерыва (после каждого Pomodoro)
+- 15 минут длинного перерыва (после 4-х Pomodoro)

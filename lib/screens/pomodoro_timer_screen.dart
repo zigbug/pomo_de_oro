@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import '../models/task.dart';
+import '../services/timer_service.dart';
 
 class PomodoroTimerScreen extends StatefulWidget {
   final List<Task> tasks;
@@ -18,12 +19,12 @@ class PomodoroTimerScreen extends StatefulWidget {
 }
 
 class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
-  late Timer _timer;
+  Timer? _timer;
   int _currentTaskIndex = 0;
   int _pomodoroCount = 0;
   int _breakCount = 0;
   bool _isWorking = true; // true for work, false for break
-  late int _timeLeft;
+  late int _timeLeft = WORK_DURATION; // Инициализируем начальным значением
   bool _isPaused = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -34,11 +35,57 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
   @override
   void initState() {
     super.initState();
-    _timeLeft = WORK_DURATION;
-    _startTimer();
+    _initializeTimer();
+  }
+
+  void _initializeTimer() async {
+    // Проверяем, завершился ли таймер в фоне
+    bool timerCompleted = await TimerService.hasTimerCompleted();
+    if (timerCompleted) {
+      // Получаем информацию о завершенном таймере
+      var completedInfo = await TimerService.getCompletedTimerInfo();
+      if (completedInfo != null) {
+        String timerType = completedInfo['timerType'];
+        int taskIndex = completedInfo['taskIndex'];
+        // Показываем соответствующий диалог в зависимости от типа таймера
+        if (timerType == 'work') {
+          // Работа завершена, нужно начать перерыв
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showBreakDialog();
+          });
+        } else if (timerType == 'break') {
+          // Перерыв завершен, нужно начать работу
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showWorkDialog();
+          });
+        }
+      }
+    } else {
+      // Проверяем, есть ли активный фоновый таймер
+      int remainingTime = await TimerService.getRemainingTime();
+      if (remainingTime > 0) {
+        // Восстанавливаем состояние таймера из фоновой службы
+        setState(() {
+          _timeLeft = remainingTime;
+        });
+        // Загружаем другие параметры таймера из SharedPreferences при необходимости
+      } else {
+        setState(() {
+          _timeLeft = WORK_DURATION;
+        });
+      }
+      _startTimer();
+    }
   }
 
   void _startTimer() {
+    // Запускаем фоновый таймер
+    TimerService.startBackgroundTimer(
+      _timeLeft,
+      _currentTaskIndex,
+      _isWorking ? 'work' : 'break',
+    );
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!_isPaused) {
         setState(() {
@@ -54,7 +101,8 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
 
   void _timerComplete() {
     // Stop the current timer
-    _timer.cancel();
+    _timer?.cancel();
+    TimerService.stopBackgroundTimer();
 
     // Mark current task as completed if all pomodoros are done
     if (_isWorking) {
@@ -67,7 +115,9 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
             _currentTaskIndex++;
             _pomodoroCount = 0;
             _isWorking = true;
-            _timeLeft = WORK_DURATION;
+            setState(() {
+              _timeLeft = WORK_DURATION;
+            });
           } else {
             // All tasks completed
             widget.onTimerComplete();
@@ -199,7 +249,8 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
+    TimerService.stopBackgroundTimer();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -252,12 +303,14 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           FloatingActionButton(
+            heroTag: 'pause_fab',
             onPressed: _togglePause,
             tooltip: _isPaused ? 'Продолжить' : 'Пауза',
             child: Icon(_isPaused ? Icons.play_arrow : Icons.pause),
           ),
           const SizedBox(height: 16),
           FloatingActionButton(
+            heroTag: 'skip_fab',
             onPressed: _skipCurrent,
             tooltip: 'Пропустить',
             child: const Icon(Icons.skip_next),

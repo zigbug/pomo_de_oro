@@ -1,11 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'screens/task_list_screen.dart';
 import 'screens/pomodoro_planning_screen.dart';
 import 'screens/pomodoro_timer_screen.dart';
 import 'models/task.dart';
 import 'services/task_storage.dart';
 
-void main() {
+// Фоновая задача для обновления таймера
+void backgroundTimerCallback() async {
+  // Заглушка для фоновой задачи
+  // В реальной реализации здесь будет логика обновления таймера
+  //
+  // ВАЖНО: В текущем проекте вся логика фонового таймера реализована в
+  // lib/services/timer_service.dart в функции timerCallback().
+  // Эта функция не используется по назначению, так как AndroidAlarmManager
+  // требует наличие такой функции в главном файле приложения (main.dart).
+  // Фоновые задачи вызываются из других изолятов (isolates), и для
+  // корректной работы плагина необходимо наличие этой функции в
+  // глобальной области видимости главного файла приложения.
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AndroidAlarmManager.initialize();
   runApp(const MyApp());
 }
 
@@ -87,55 +104,54 @@ class _TaskManagerScreenState extends State<TaskManagerScreen> {
         title: const Text('Pomo de Oro'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         actions: [
-                    IconButton(
-                      icon: const Icon(Icons.timer),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => PomodoroPlanningScreen(
-                              todayTasks: _todayTasks,
-                              onTasksUpdated: (updatedTasks) {
-                                setState(() {
-                                  for (final updatedTask in updatedTasks) {
-                                    final index = _tasks.indexWhere(
-                                      (task) => task.id == updatedTask.id,
-                                    );
-                                    if (index != -1) {
-                                      _tasks[index] = updatedTask;
-                                    }
-                                  }
-                                });
-                                _saveTasks();
-                              },
-                              onStartTimer: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PomodoroTimerScreen(
-                                      tasks: _todayTasks
-                                          .where(
-                                            (task) => task.estimatedPomodoros > 0,
-                                          )
-                                          .toList(),
-                                      onTimerComplete: () {
-                                        Navigator.pop(context);
-                                        Navigator.pop(context);
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Все задачи завершены!'),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+          IconButton(
+            icon: const Icon(Icons.timer),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => PomodoroPlanningScreen(
+                    todayTasks: _todayTasks,
+                    onTasksUpdated: (updatedTasks) {
+                      setState(() {
+                        for (final updatedTask in updatedTasks) {
+                          final index = _tasks.indexWhere(
+                            (task) => task.id == updatedTask.id,
+                          );
+                          if (index != -1) {
+                            _tasks[index] = updatedTask;
+                          }
+                        }
+                      });
+                      _saveTasks();
+                    },
+                    onStartTimer: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PomodoroTimerScreen(
+                            tasks: _todayTasks
+                                .where((task) => task.estimatedPomodoros > 0)
+                                .toList(),
+                            onTimerComplete: () {
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Все задачи завершены!'),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),        ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: TaskListScreen(
         tasks: _tasks,

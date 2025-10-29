@@ -133,6 +133,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'add_task_fab',
         onPressed: _showAddTaskDialog,
         tooltip: 'Добавить задачу',
         child: const Icon(Icons.add),

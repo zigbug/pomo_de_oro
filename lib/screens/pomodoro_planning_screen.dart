@@ -96,6 +96,7 @@ class _PomodoroPlanningScreenState extends State<PomodoroPlanningScreen> {
             ),
       floatingActionButton: widget.todayTasks.isNotEmpty
           ? FloatingActionButton.extended(
+              heroTag: 'start_timer_fab',
               onPressed: widget.onStartTimer,
               label: const Text('Запустить таймер'),
               icon: const Icon(Icons.timer),
